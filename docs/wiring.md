@@ -45,13 +45,31 @@ trusting readings (known HC-SR501 quirk — worth a line in the report).
 ## Camera node — ESP32-CAM (AI-Thinker)
 
 Pin mapping is fixed by the module (see `firmware/camera-node/src/main.cpp`
-for the exact GPIO map) — nothing to wire beyond power and the FTDI
-programmer for flashing:
+for the exact GPIO map) — nothing to wire beyond power and a programmer,
+since the module has no onboard USB port.
 
-- FTDI TX -> ESP32-CAM U0R (RX)
-- FTDI RX -> ESP32-CAM U0T (TX)
-- FTDI GND -> GND
-- 5V external supply -> 5V, GND (the FTDI adapter's 3.3V/5V line usually
-  can't supply enough current for the camera + WiFi — use a separate 5V
-  supply and share only GND with the FTDI adapter)
-- GPIO0 -> GND only while flashing (remove/float for normal boot)
+**Programmer: any USB-to-UART adapter works identically** — a dedicated
+FTDI/CP2102/CH340 breakout, or an Arduino Uno/Nano's onboard USB-serial
+chip used as a passthrough (bypass its own microcontroller by jumpering
+its `RESET` pin to `GND`, or pulling its DIP chip if socketed).
+
+| Programmer pin | ESP32-CAM pin | Notes |
+|-----------------|----------------|-------|
+| TX | U0R (RX) | crossed |
+| RX | U0T (TX) | crossed |
+| GND | GND | shared ground, required |
+| 5V | 5V | see power note below |
+| — | GPIO0 → GND | **only while flashing** (bootloader mode); remove/float for normal boot |
+
+**Power note:** most USB-serial adapters (including an Arduino's onboard
+regulator) can't supply the current the camera+WiFi need in bursts
+(~500mA). If you see resets or brownouts, power the ESP32-CAM from a
+separate 5V/1A+ supply and only share GND with the programmer.
+
+**Flashing sequence:**
+1. Wire as above with GPIO0 → GND, and the programmer's own MCU held in
+   reset (Arduino: RESET→GND) if using that trick.
+2. `cd firmware/camera-node && pio run -t upload`
+3. Disconnect GPIO0 from GND (and the RESET→GND jumper, if used).
+4. Power-cycle the board, then `pio device monitor` to confirm it boots,
+   connects to WiFi, and starts the HTTP server.
