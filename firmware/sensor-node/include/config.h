@@ -11,14 +11,27 @@
 #define MQTT_PORT 1883
 
 // Wiring (plain ESP32 dev board, VSPI default pins for RC522):
-//   RC522  SDA/SS -> GPIO5   SCK  -> GPIO18
-//          MOSI    -> GPIO23  MISO -> GPIO19
-//          RST     -> GPIO22  3.3V/GND
-//   PIR    OUT     -> GPIO13  5V/GND (HC-SR501 is 5V tolerant on OUT)
+//   RC522   SDA/SS -> GPIO5   SCK  -> GPIO18
+//           MOSI    -> GPIO23  MISO -> GPIO19
+//           RST     -> GPIO22  3.3V/GND
+//   Motion  OUT     -> GPIO13  (IR obstacle-avoidance module, digital HIGH on
+//                      detect — swap in an HC-SR501 PIR here later with no
+//                      code changes, same digital-HIGH-on-motion contract)
+//   Reed    one leg -> GPIO14, other leg -> GND (INPUT_PULLUP: HIGH = open)
+//   Buzzer  + -> GPIO25 (active buzzer, digitalWrite HIGH to sound)
+//   RGB LED R -> GPIO26, G -> GPIO27, B -> GPIO33 (assumes common cathode —
+//           if yours is common anode, invert the HIGH/LOW in setAlarmColor())
 #define RFID_SS_PIN 5
 #define RFID_RST_PIN 22
-#define PIR_PIN 13
+#define MOTION_PIN 13
+#define REED_PIN 14
+#define BUZZER_PIN 25
+#define LED_RED_PIN 26
+#define LED_GREEN_PIN 27
+#define LED_BLUE_PIN 33
 
 #define HEARTBEAT_INTERVAL_MS 30000
 #define MOTION_DEBOUNCE_MS 3000
 #define RFID_DEBOUNCE_MS 2000
+#define DOOR_DEBOUNCE_MS 300
+#define ALARM_DURATION_MS 1500

@@ -67,6 +67,17 @@ export function startMqttSubscriber(mqttUrl) {
       return;
     }
 
+    if (eventType === "door") {
+      const event = insertEvent({
+        zoneId: zone.id,
+        eventType: "door",
+        state: message.payload?.state,
+        timestamp: message.timestamp,
+      });
+      broadcast("event", event);
+      return;
+    }
+
     if (eventType === "rfid") {
       const uid = message.payload?.uid;
       const employee = uid ? getEmployeeByUid(uid) : null;

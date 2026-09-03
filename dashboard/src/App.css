@@ -124,6 +124,9 @@ body {
 .badge.rfid {
   background: #2563eb;
 }
+.badge.door {
+  background: #7c3aed;
+}
 .zone-name {
   font-weight: 600;
 }

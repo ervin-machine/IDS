@@ -9,6 +9,7 @@ export default function EventFeed({ events }) {
           {event.eventType === "rfid" && (
             <span className="employee-name">{event.employeeName ?? "unknown"}</span>
           )}
+          {event.eventType === "door" && <span className="door-state">{event.state}</span>}
           <span className="timestamp">{new Date(event.timestamp).toLocaleString()}</span>
         </div>
       ))}

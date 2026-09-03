@@ -1,5 +1,6 @@
-// Sensor node firmware — plain ESP32 + PIR (HC-SR501) + RC522 RFID reader.
-// Publishes motion/rfid/heartbeat events over MQTT. See
+// Sensor node firmware — plain ESP32 + IR obstacle sensor (motion) + reed
+// switch (door) + RC522 RFID reader, with a local buzzer/RGB LED alarm.
+// Publishes motion/door/rfid/heartbeat events over MQTT. See
 // docs/event-schema.md for the exact message shape and topics.
 
 #include <Arduino.h>
@@ -18,7 +19,10 @@ MFRC522 rfid(RFID_SS_PIN, RFID_RST_PIN);
 unsigned long lastHeartbeat = 0;
 unsigned long lastMotionPublish = 0;
 unsigned long lastRfidPublish = 0;
-int lastPirState = LOW;
+int lastMotionState = LOW;
+
+enum AlarmColor { ALARM_OFF, ALARM_RED, ALARM_GREEN, ALARM_BLUE };
+unsigned long alarmOffAt = 0;
 
 static void connectWifi() {
   WiFi.mode(WIFI_STA);
@@ -102,15 +106,62 @@ static void publishEvent(const char *eventType, JsonObject payload) {
   Serial.printf("[mqtt] published %s: %s\n", topic, out);
 }
 
-static void checkPir() {
-  int state = digitalRead(PIR_PIN);
+static void setAlarmColor(AlarmColor color) {
+  digitalWrite(LED_RED_PIN, color == ALARM_RED ? HIGH : LOW);
+  digitalWrite(LED_GREEN_PIN, color == ALARM_GREEN ? HIGH : LOW);
+  digitalWrite(LED_BLUE_PIN, color == ALARM_BLUE ? HIGH : LOW);
+}
+
+// Non-blocking: turns the buzzer/LED on now, off automatically once
+// updateAlarm() (called every loop) sees durationMs has elapsed.
+static void triggerAlarm(AlarmColor color, unsigned long durationMs, bool beep) {
+  setAlarmColor(color);
+  digitalWrite(BUZZER_PIN, beep ? HIGH : LOW);
+  alarmOffAt = millis() + durationMs;
+}
+
+static void updateAlarm() {
+  if (alarmOffAt != 0 && millis() >= alarmOffAt) {
+    setAlarmColor(ALARM_OFF);
+    digitalWrite(BUZZER_PIN, LOW);
+    alarmOffAt = 0;
+  }
+}
+
+static void checkMotion() {
+  int state = digitalRead(MOTION_PIN);
   unsigned long now = millis();
-  if (state == HIGH && lastPirState == LOW && now - lastMotionPublish > MOTION_DEBOUNCE_MS) {
+  if (state == HIGH && lastMotionState == LOW && now - lastMotionPublish > MOTION_DEBOUNCE_MS) {
     JsonDocument payloadDoc;
     publishEvent("motion", payloadDoc.to<JsonObject>());
+    triggerAlarm(ALARM_RED, ALARM_DURATION_MS, true);
     lastMotionPublish = now;
   }
-  lastPirState = state;
+  lastMotionState = state;
+}
+
+static void checkDoor() {
+  static int lastStableState = -1;
+  static int lastRawState = -1;
+  static unsigned long lastChangeMs = 0;
+
+  int raw = digitalRead(REED_PIN); // INPUT_PULLUP: HIGH = open, LOW = closed
+  unsigned long now = millis();
+  if (raw != lastRawState) {
+    lastChangeMs = now;
+    lastRawState = raw;
+  }
+  if (now - lastChangeMs < DOOR_DEBOUNCE_MS || raw == lastStableState) return;
+
+  lastStableState = raw;
+  const char *state = raw == HIGH ? "open" : "closed";
+
+  JsonDocument payloadDoc;
+  JsonObject payload = payloadDoc.to<JsonObject>();
+  payload["state"] = state;
+  publishEvent("door", payload);
+
+  if (raw == HIGH) triggerAlarm(ALARM_RED, ALARM_DURATION_MS, true);
 }
 
 static void checkRfid() {
@@ -127,6 +178,10 @@ static void checkRfid() {
   JsonObject payload = payloadDoc.to<JsonObject>();
   payload["uid"] = uid;
   publishEvent("rfid", payload);
+  // Sensor node doesn't know the employee DB — that lookup happens in the
+  // backend (see docs/architecture.md). This is just a "card read" beep,
+  // not a valid/invalid indicator.
+  triggerAlarm(ALARM_BLUE, ALARM_DURATION_MS, true);
 
   lastRfidPublish = now;
   rfid.PICC_HaltA();
@@ -149,7 +204,15 @@ void setup() {
   Serial.begin(115200);
   Serial.printf("\n[sensor-node] zone=%s booting...\n", ZONE_NAME);
 
-  pinMode(PIR_PIN, INPUT);
+  pinMode(MOTION_PIN, INPUT);
+  pinMode(REED_PIN, INPUT_PULLUP);
+  pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(LED_RED_PIN, OUTPUT);
+  pinMode(LED_GREEN_PIN, OUTPUT);
+  pinMode(LED_BLUE_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW);
+  setAlarmColor(ALARM_OFF);
+
   SPI.begin();
   rfid.PCD_Init();
 
@@ -162,7 +225,9 @@ void loop() {
   ensureMqtt();
   mqtt.loop();
 
-  checkPir();
+  checkMotion();
+  checkDoor();
   checkRfid();
+  updateAlarm();
   sendHeartbeatIfDue();
 }

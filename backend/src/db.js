@@ -42,6 +42,7 @@ db.exec(`
     eventType TEXT NOT NULL,
     uid TEXT,
     employeeName TEXT,
+    state TEXT,
     timestamp TEXT NOT NULL,
     receivedAt TEXT NOT NULL
   );
@@ -117,14 +118,22 @@ export function deleteEmployee(id) {
   db.prepare("DELETE FROM employees WHERE id = ?").run(id);
 }
 
-export function insertEvent({ zoneId, eventType, uid, employeeName, timestamp }) {
+export function insertEvent({ zoneId, eventType, uid, employeeName, state, timestamp }) {
   const receivedAt = new Date().toISOString();
   const info = db
     .prepare(
-      `INSERT INTO events (zoneId, eventType, uid, employeeName, timestamp, receivedAt)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO events (zoneId, eventType, uid, employeeName, state, timestamp, receivedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(zoneId, eventType, uid ?? null, employeeName ?? null, timestamp ?? receivedAt, receivedAt);
+    .run(
+      zoneId,
+      eventType,
+      uid ?? null,
+      employeeName ?? null,
+      state ?? null,
+      timestamp ?? receivedAt,
+      receivedAt
+    );
   return getEventById(info.lastInsertRowid);
 }
 

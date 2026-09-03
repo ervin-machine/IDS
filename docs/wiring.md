@@ -3,7 +3,7 @@
 This is the text reference; draw the actual Fritzing/schematic diagram once
 the hardware is on the bench (Phase 8 checklist item).
 
-## Sensor node — ESP32 dev board + PIR (HC-SR501) + RC522
+## Sensor node — ESP32 dev board + IR obstacle sensor + reed switch + RC522 + buzzer/RGB LED
 
 | RC522 pin | ESP32 pin | Notes |
 |-----------|-----------|-------|
@@ -15,14 +15,32 @@ the hardware is on the bench (Phase 8 checklist item).
 | 3.3V      | 3V3       | **RC522 is 3.3V only — do not power from 5V** |
 | GND       | GND       | |
 
-| PIR (HC-SR501) pin | ESP32 pin | Notes |
-|---------------------|-----------|-------|
-| OUT                 | GPIO13    | configurable (`PIR_PIN`); digital HIGH on motion |
-| VCC                 | 5V        | |
-| GND                 | GND       | |
+| IR obstacle sensor pin | ESP32 pin | Notes |
+|-------------------------|-----------|-------|
+| OUT                     | GPIO13    | configurable (`MOTION_PIN`); digital HIGH on detect. Adjust the onboard potentiometer to set detection range. A PIR (HC-SR501) can drop in here later on the same pin with no code changes — same digital-HIGH-on-motion contract. |
+| VCC                     | 5V or 3.3V (check your module's silkscreen) | |
+| GND                     | GND       | |
 
-Give the PIR ~30-60s after power-up to calibrate before trusting readings
-(known HC-SR501 quirk — worth a line in the report).
+| Reed switch pin | ESP32 pin | Notes |
+|------------------|-----------|-------|
+| Leg 1            | GPIO14    | configurable (`REED_PIN`); code uses `INPUT_PULLUP` — no external resistor needed |
+| Leg 2            | GND       | |
+
+Mount one half of the reed switch on the door/frame and the magnet on the
+door itself, close enough that the switch closes (reads LOW) when the door
+is shut.
+
+| Buzzer/LED pin | ESP32 pin | Notes |
+|-----------------|-----------|-------|
+| Active buzzer +  | GPIO25   | `digitalWrite(HIGH)` sounds it; active buzzers need no PWM/tone driving |
+| RGB LED R        | GPIO26   | assumes common-cathode (HIGH = on); if your module is common-anode, invert the logic in `setAlarmColor()` |
+| RGB LED G        | GPIO27   | |
+| RGB LED B        | GPIO33   | |
+| RGB LED common pin | GND (cathode) or 3.3V (anode) | |
+
+Give the IR obstacle sensor a minute to settle after power-up, and if you
+later swap in a PIR (HC-SR501), give that ~30-60s to calibrate before
+trusting readings (known HC-SR501 quirk — worth a line in the report).
 
 ## Camera node — ESP32-CAM (AI-Thinker)
 

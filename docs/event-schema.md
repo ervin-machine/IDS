@@ -17,7 +17,7 @@ uses this envelope:
 |--------------|--------|-----------------------------------------------------------------|
 | `zone`       | string | Matches a zone name in `backend/src/config/zones.json`          |
 | `deviceType` | string | `"camera"` \| `"sensor"`                                        |
-| `eventType`  | string | `"motion"` \| `"rfid"` \| `"heartbeat"`                          |
+| `eventType`  | string | `"motion"` \| `"door"` \| `"rfid"` \| `"heartbeat"`              |
 | `timestamp`  | string | ISO-8601 UTC. Devices should use NTP-synced time (see below).    |
 | `payload`    | object | Shape depends on `eventType`, see below                         |
 
@@ -26,6 +26,9 @@ uses this envelope:
 - **`motion`** — `{}` (no extra fields; the event itself is the signal).
   The backend requests a snapshot from the zone's camera node after
   receiving this.
+- **`door`** — `{ "state": "open" | "closed" }`, from a magnetic reed
+  switch on a door/window. Published on every state transition (not
+  periodically), so it doubles as an entry/exit log.
 - **`rfid`** — `{ "uid": "04A3B2C1" }` (uppercase hex string of the card UID).
   The backend resolves `uid` → employee name and stores it on the event.
 - **`heartbeat`** — `{ "uptimeSeconds": 12345, "rssi": -58 }`. Sent every
@@ -35,13 +38,13 @@ uses this envelope:
 ## MQTT topics
 
 Sensor nodes publish to `ids/<zone>/<eventType>`, e.g. `ids/hall/motion`,
-`ids/hall/rfid`, `ids/hall/heartbeat`. The backend subscribes to the
-wildcard `ids/+/+` and parses zone/eventType from the topic (the JSON
-payload above is still the full message body — the topic is just for
-routing/QoS, not a second source of truth).
+`ids/hall/door`, `ids/hall/rfid`, `ids/hall/heartbeat`. The backend
+subscribes to the wildcard `ids/+/+` and parses zone/eventType from the
+topic (the JSON payload above is still the full message body — the topic
+is just for routing/QoS, not a second source of truth).
 
-QoS 1 is used for `motion` and `rfid` (at-least-once, duplicates are fine
-since the backend can debounce); QoS 0 for `heartbeat`.
+QoS 1 is used for `motion`, `door`, and `rfid` (at-least-once, duplicates
+are fine since the backend can debounce); QoS 0 for `heartbeat`.
 
 ## Timestamps
 
