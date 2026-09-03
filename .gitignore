@@ -1,0 +1,19 @@
+# Node
+node_modules/
+dist/
+.env
+
+# Backend runtime data
+backend/data/*.sqlite*
+backend/data/snapshots/*
+!backend/data/snapshots/.gitkeep
+
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
