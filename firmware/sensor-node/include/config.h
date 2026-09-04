@@ -17,7 +17,10 @@
 //   Motion  OUT     -> GPIO13  (IR obstacle-avoidance module, digital HIGH on
 //                      detect — swap in an HC-SR501 PIR here later with no
 //                      code changes, same digital-HIGH-on-motion contract)
-//   Reed    one leg -> GPIO14, other leg -> GND (INPUT_PULLUP: HIGH = open)
+//   Reed    D0 -> GPIO14, VCC -> 3.3V/5V (per module), GND -> GND, A0 unused
+//           (module has its own comparator/pull-up — plain INPUT, not
+//           INPUT_PULLUP. Which digitalRead() level means "open" depends on
+//           the module's onboard threshold pot — see DOOR_OPEN_LEVEL below.)
 //   Buzzer  + -> GPIO25 (active buzzer, digitalWrite HIGH to sound)
 //   RGB LED R -> GPIO26, G -> GPIO27, B -> GPIO33 (assumes common cathode —
 //           if yours is common anode, invert the HIGH/LOW in setAlarmColor())
@@ -29,6 +32,10 @@
 #define LED_RED_PIN 26
 #define LED_GREEN_PIN 27
 #define LED_BLUE_PIN 33
+
+// Flip to LOW if testing shows your reed module's D0 reads the opposite way
+// (bring the magnet close/away while watching the serial monitor to check).
+#define DOOR_OPEN_LEVEL HIGH
 
 #define HEARTBEAT_INTERVAL_MS 30000
 #define MOTION_DEBOUNCE_MS 3000

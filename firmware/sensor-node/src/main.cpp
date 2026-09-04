@@ -145,7 +145,7 @@ static void checkDoor() {
   static int lastRawState = -1;
   static unsigned long lastChangeMs = 0;
 
-  int raw = digitalRead(REED_PIN); // INPUT_PULLUP: HIGH = open, LOW = closed
+  int raw = digitalRead(REED_PIN); // module's own comparator drives this pin
   unsigned long now = millis();
   if (raw != lastRawState) {
     lastChangeMs = now;
@@ -154,14 +154,15 @@ static void checkDoor() {
   if (now - lastChangeMs < DOOR_DEBOUNCE_MS || raw == lastStableState) return;
 
   lastStableState = raw;
-  const char *state = raw == HIGH ? "open" : "closed";
+  bool isOpen = raw == DOOR_OPEN_LEVEL;
+  const char *state = isOpen ? "open" : "closed";
 
   JsonDocument payloadDoc;
   JsonObject payload = payloadDoc.to<JsonObject>();
   payload["state"] = state;
   publishEvent("door", payload);
 
-  if (raw == HIGH) triggerAlarm(ALARM_RED, ALARM_DURATION_MS, true);
+  if (isOpen) triggerAlarm(ALARM_RED, ALARM_DURATION_MS, true);
 }
 
 static void checkRfid() {
@@ -205,7 +206,7 @@ void setup() {
   Serial.printf("\n[sensor-node] zone=%s booting...\n", ZONE_NAME);
 
   pinMode(MOTION_PIN, INPUT);
-  pinMode(REED_PIN, INPUT_PULLUP);
+  pinMode(REED_PIN, INPUT); // module drives this pin itself, no internal pull-up needed
   pinMode(BUZZER_PIN, OUTPUT);
   pinMode(LED_RED_PIN, OUTPUT);
   pinMode(LED_GREEN_PIN, OUTPUT);

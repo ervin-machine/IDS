@@ -21,14 +21,20 @@ the hardware is on the bench (Phase 8 checklist item).
 | VCC                     | 5V or 3.3V (check your module's silkscreen) | |
 | GND                     | GND       | |
 
-| Reed switch pin | ESP32 pin | Notes |
-|------------------|-----------|-------|
-| Leg 1            | GPIO14    | configurable (`REED_PIN`); code uses `INPUT_PULLUP` — no external resistor needed |
-| Leg 2            | GND       | |
+| Reed switch module pin | ESP32 pin | Notes |
+|--------------------------|-----------|-------|
+| D0 (digital out)         | GPIO14    | configurable (`REED_PIN`); module has its own comparator, so the firmware uses plain `INPUT`, not `INPUT_PULLUP` |
+| A0 (analog out)          | not connected | unused — we only need the digital threshold output |
+| VCC                      | 3.3V or 5V — check silkscreen | |
+| GND                      | GND       | |
 
-Mount one half of the reed switch on the door/frame and the magnet on the
-door itself, close enough that the switch closes (reads LOW) when the door
-is shut.
+This is the 4-pin comparator-module style reed switch (common in generic
+sensor kits), not a bare 2-leg switch. Which `digitalRead()` level means
+"open" vs "closed" depends on the module's onboard sensitivity
+potentiometer — **test it**: watch the serial monitor while bringing a
+magnet close/away, and set `DOOR_OPEN_LEVEL` in `config.h` to match
+(defaults to `HIGH` = open). Mount one half (the module) on the
+door/frame and the magnet on the door itself.
 
 | Buzzer/LED pin | ESP32 pin | Notes |
 |-----------------|-----------|-------|
