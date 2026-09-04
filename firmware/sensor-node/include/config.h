@@ -21,17 +21,14 @@
 //           (module has its own comparator/pull-up — plain INPUT, not
 //           INPUT_PULLUP. Which digitalRead() level means "open" depends on
 //           the module's onboard threshold pot — see DOOR_OPEN_LEVEL below.)
-//   Buzzer  + -> GPIO25 (active buzzer, digitalWrite HIGH to sound)
-//   RGB LED R -> GPIO26, G -> GPIO27, B -> GPIO33 (assumes common cathode —
-//           if yours is common anode, invert the HIGH/LOW in setAlarmColor())
+//   Buzzer  VCC -> 5V (or 3.3V, check silkscreen), GND -> GND,
+//           I/O/S/SIG -> GPIO25 (active buzzer module, digitalWrite HIGH
+//           to sound — it has its own oscillator, no PWM/tone() needed)
 #define RFID_SS_PIN 5
 #define RFID_RST_PIN 22
 #define MOTION_PIN 13
 #define REED_PIN 14
 #define BUZZER_PIN 25
-#define LED_RED_PIN 26
-#define LED_GREEN_PIN 27
-#define LED_BLUE_PIN 33
 
 // Flip to LOW if testing shows your reed module's D0 reads the opposite way
 // (bring the magnet close/away while watching the serial monitor to check).

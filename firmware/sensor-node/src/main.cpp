@@ -1,5 +1,5 @@
 // Sensor node firmware — plain ESP32 + IR obstacle sensor (motion) + reed
-// switch (door) + RC522 RFID reader, with a local buzzer/RGB LED alarm.
+// switch (door) + RC522 RFID reader, with a local active-buzzer alarm.
 // Publishes motion/door/rfid/heartbeat events over MQTT. See
 // docs/event-schema.md for the exact message shape and topics.
 
@@ -21,7 +21,6 @@ unsigned long lastMotionPublish = 0;
 unsigned long lastRfidPublish = 0;
 int lastMotionState = LOW;
 
-enum AlarmColor { ALARM_OFF, ALARM_RED, ALARM_GREEN, ALARM_BLUE };
 unsigned long alarmOffAt = 0;
 
 static void connectWifi() {
@@ -106,23 +105,15 @@ static void publishEvent(const char *eventType, JsonObject payload) {
   Serial.printf("[mqtt] published %s: %s\n", topic, out);
 }
 
-static void setAlarmColor(AlarmColor color) {
-  digitalWrite(LED_RED_PIN, color == ALARM_RED ? HIGH : LOW);
-  digitalWrite(LED_GREEN_PIN, color == ALARM_GREEN ? HIGH : LOW);
-  digitalWrite(LED_BLUE_PIN, color == ALARM_BLUE ? HIGH : LOW);
-}
-
-// Non-blocking: turns the buzzer/LED on now, off automatically once
+// Non-blocking: sounds the buzzer now, silences it automatically once
 // updateAlarm() (called every loop) sees durationMs has elapsed.
-static void triggerAlarm(AlarmColor color, unsigned long durationMs, bool beep) {
-  setAlarmColor(color);
-  digitalWrite(BUZZER_PIN, beep ? HIGH : LOW);
+static void triggerAlarm(unsigned long durationMs) {
+  digitalWrite(BUZZER_PIN, HIGH);
   alarmOffAt = millis() + durationMs;
 }
 
 static void updateAlarm() {
   if (alarmOffAt != 0 && millis() >= alarmOffAt) {
-    setAlarmColor(ALARM_OFF);
     digitalWrite(BUZZER_PIN, LOW);
     alarmOffAt = 0;
   }
@@ -134,7 +125,7 @@ static void checkMotion() {
   if (state == HIGH && lastMotionState == LOW && now - lastMotionPublish > MOTION_DEBOUNCE_MS) {
     JsonDocument payloadDoc;
     publishEvent("motion", payloadDoc.to<JsonObject>());
-    triggerAlarm(ALARM_RED, ALARM_DURATION_MS, true);
+    triggerAlarm(ALARM_DURATION_MS);
     lastMotionPublish = now;
   }
   lastMotionState = state;
@@ -162,7 +153,7 @@ static void checkDoor() {
   payload["state"] = state;
   publishEvent("door", payload);
 
-  if (isOpen) triggerAlarm(ALARM_RED, ALARM_DURATION_MS, true);
+  if (isOpen) triggerAlarm(ALARM_DURATION_MS);
 }
 
 static void checkRfid() {
@@ -182,7 +173,7 @@ static void checkRfid() {
   // Sensor node doesn't know the employee DB — that lookup happens in the
   // backend (see docs/architecture.md). This is just a "card read" beep,
   // not a valid/invalid indicator.
-  triggerAlarm(ALARM_BLUE, ALARM_DURATION_MS, true);
+  triggerAlarm(ALARM_DURATION_MS);
 
   lastRfidPublish = now;
   rfid.PICC_HaltA();
@@ -208,11 +199,7 @@ void setup() {
   pinMode(MOTION_PIN, INPUT);
   pinMode(REED_PIN, INPUT); // module drives this pin itself, no internal pull-up needed
   pinMode(BUZZER_PIN, OUTPUT);
-  pinMode(LED_RED_PIN, OUTPUT);
-  pinMode(LED_GREEN_PIN, OUTPUT);
-  pinMode(LED_BLUE_PIN, OUTPUT);
   digitalWrite(BUZZER_PIN, LOW);
-  setAlarmColor(ALARM_OFF);
 
   SPI.begin();
   rfid.PCD_Init();

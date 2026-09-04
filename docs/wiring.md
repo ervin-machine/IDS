@@ -3,7 +3,7 @@
 This is the text reference; draw the actual Fritzing/schematic diagram once
 the hardware is on the bench (Phase 8 checklist item).
 
-## Sensor node — ESP32 dev board + IR obstacle sensor + reed switch + RC522 + buzzer/RGB LED
+## Sensor node — ESP32 dev board + IR obstacle sensor + reed switch + RC522 + buzzer
 
 | RC522 pin | ESP32 pin | Notes |
 |-----------|-----------|-------|
@@ -36,13 +36,16 @@ magnet close/away, and set `DOOR_OPEN_LEVEL` in `config.h` to match
 (defaults to `HIGH` = open). Mount one half (the module) on the
 door/frame and the magnet on the door itself.
 
-| Buzzer/LED pin | ESP32 pin | Notes |
-|-----------------|-----------|-------|
-| Active buzzer +  | GPIO25   | `digitalWrite(HIGH)` sounds it; active buzzers need no PWM/tone driving |
-| RGB LED R        | GPIO26   | assumes common-cathode (HIGH = on); if your module is common-anode, invert the logic in `setAlarmColor()` |
-| RGB LED G        | GPIO27   | |
-| RGB LED B        | GPIO33   | |
-| RGB LED common pin | GND (cathode) or 3.3V (anode) | |
+| Buzzer module pin | ESP32 pin | Notes |
+|---------------------|-----------|-------|
+| VCC                 | 5V (or 3.3V, check silkscreen) | |
+| GND                 | GND       | |
+| I/O / S / SIG       | GPIO25    | `digitalWrite(HIGH)` sounds it — this is an active buzzer module with its own oscillator, no PWM/`tone()` needed |
+
+No LED is wired currently — the alarm is buzzer-only. If you get an LED
+module later (the kit has a few: 3-color, RGB SMD, or bicolor), it's a
+small firmware addition to bring back a visual indicator alongside the
+beep.
 
 Give the IR obstacle sensor a minute to settle after power-up, and if you
 later swap in a PIR (HC-SR501), give that ~30-60s to calibrate before
