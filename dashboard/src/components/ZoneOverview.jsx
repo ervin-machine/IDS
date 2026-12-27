@@ -1,3 +1,17 @@
+// The camera serves /capture on its base host (port 80) but the MJPEG
+// /stream on port 81, so a long-lived stream never blocks the backend's
+// snapshot capture. Derive the stream URL from the zone's cameraHost.
+function streamUrl(cameraHost) {
+  try {
+    const u = new URL(cameraHost);
+    u.port = "81";
+    u.pathname = "/stream";
+    return u.toString();
+  } catch {
+    return `${cameraHost}/stream`;
+  }
+}
+
 export default function ZoneOverview({ zones }) {
   if (!zones.length) return <p>No zones configured yet.</p>;
 
@@ -8,7 +22,7 @@ export default function ZoneOverview({ zones }) {
           <h3>{zone.name}</h3>
           <div className="zone-stream">
             {zone.cameraHost ? (
-              <img src={`${zone.cameraHost}/stream`} alt={`${zone.name} live stream`} />
+              <img src={streamUrl(zone.cameraHost)} alt={`${zone.name} live stream`} />
             ) : (
               <div className="zone-stream-placeholder">No camera configured</div>
             )}

@@ -14,13 +14,13 @@ const upload = multer({ storage });
 
 export const snapshotsRouter = Router();
 
-snapshotsRouter.post("/", upload.single("image"), (req, res) => {
+snapshotsRouter.post("/", upload.single("image"), async (req, res) => {
   const { zone: zoneName, eventId } = req.body;
-  const zone = getZoneByName(zoneName);
+  const zone = await getZoneByName(zoneName);
   if (!zone) return res.status(400).json({ error: "unknown zone" });
   if (!req.file) return res.status(400).json({ error: "image file is required" });
 
-  const snapshot = insertSnapshot({
+  const snapshot = await insertSnapshot({
     eventId: eventId ? Number(eventId) : null,
     zoneId: zone.id,
     filePath: req.file.filename,

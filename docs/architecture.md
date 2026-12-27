@@ -12,12 +12,12 @@
           ▼                                          │
  ┌─────────────────────────────────────────────────────────────┐
  │                        Backend (Node/Express)                │
- │  - MQTT subscriber  - REST API  - WebSocket server  - SQLite │
+ │  - MQTT subscriber - REST API - WebSocket server - SQL Server │
  └────────▲──────────────────────────────────────────────────┬─┘
           │ MQTT (publish events)                              │ stores
           │                                                     ▼
  ┌────────┴────────┐                                    ┌───────────────┐
- │  ESP32 sensor    │                                    │  SQLite DB     │
+ │  ESP32 sensor    │                                    │  SQL Server DB │
  │  node (PIR+RFID) │                                    │  (events,      │
  │  (per zone)      │                                    │   snapshots,   │
  └──────────────────┘                                    │   employees)   │
@@ -40,7 +40,7 @@
 - **MQTT broker** — Mosquitto, running centrally (dev machine or a small
   server). All sensor nodes publish to it; the backend is the sole subscriber.
 - **Backend** (`/backend`) — Node/Express service that:
-  - subscribes to MQTT and writes incoming events to SQLite
+  - subscribes to MQTT and writes incoming events to SQL Server
   - exposes a REST API (zones, events, employees, snapshot upload)
   - pushes new events to connected dashboards over WebSocket
   - resolves RFID UID → employee name on `rfid` events

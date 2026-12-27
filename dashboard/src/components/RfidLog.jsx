@@ -19,14 +19,20 @@ export default function RfidLog({ events }) {
             </td>
           </tr>
         )}
-        {rfidEvents.map((e) => (
-          <tr key={e.id}>
-            <td>{e.employeeName ?? "unknown"}</td>
-            <td>{e.uid}</td>
-            <td>{e.zoneName}</td>
-            <td>{new Date(e.timestamp).toLocaleString()}</td>
-          </tr>
-        ))}
+        {rfidEvents.map((e) => {
+          const denied = e.authorized === false || e.authorized === 0;
+          return (
+            <tr key={e.id} className={denied ? "row-denied" : ""}>
+              <td>
+                {e.employeeName ?? "unknown"}
+                {denied && <span className="deny-tag">DENIED</span>}
+              </td>
+              <td>{e.uid}</td>
+              <td>{e.zoneName}</td>
+              <td>{new Date(e.timestamp).toLocaleString()}</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

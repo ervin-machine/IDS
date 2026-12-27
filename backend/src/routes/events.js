@@ -3,9 +3,9 @@ import { listEvents, listSnapshots } from "../db.js";
 
 export const eventsRouter = Router();
 
-eventsRouter.get("/", (req, res) => {
+eventsRouter.get("/", async (req, res) => {
   const { zone, eventType, limit } = req.query;
-  const events = listEvents({
+  const events = await listEvents({
     zone,
     eventType,
     limit: limit ? Number(limit) : undefined,
@@ -13,10 +13,9 @@ eventsRouter.get("/", (req, res) => {
   res.json(events);
 });
 
-eventsRouter.get("/snapshots", (req, res) => {
+eventsRouter.get("/snapshots", async (req, res) => {
   const { zone, limit } = req.query;
-  const snapshots = listSnapshots({ zone, limit: limit ? Number(limit) : undefined }).map(
-    (s) => ({ ...s, url: `/snapshots/${s.filePath}` })
-  );
+  const rows = await listSnapshots({ zone, limit: limit ? Number(limit) : undefined });
+  const snapshots = rows.map((s) => ({ ...s, url: `/snapshots/${s.filePath}` }));
   res.json(snapshots);
 });

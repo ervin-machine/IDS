@@ -1,6 +1,6 @@
 [
   {
     "name": "hall",
-    "cameraHost": "http://192.168.1.50"
+    "cameraHost": "http://10.25.116.58"
   }
 ]

@@ -176,3 +176,226 @@ body {
 .error {
   color: #b91c1c;
 }
+
+/* --- Alerts & denied highlighting --- */
+.tab-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  min-width: 1.2rem;
+  padding: 0 0.35rem;
+  font-size: 0.7rem;
+  line-height: 1.2rem;
+  text-align: center;
+  background: #b91c1c;
+  color: white;
+  border-radius: 999px;
+}
+
+.row-denied {
+  background: rgba(185, 28, 28, 0.12);
+}
+.deny-tag {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: #b91c1c;
+  color: white;
+  border-radius: 4px;
+}
+
+.alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.alert-card {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.6rem;
+  border: 1px solid #e5b4b4;
+  border-left: 4px solid #d97706;
+  border-radius: 8px;
+  background: rgba(217, 119, 6, 0.06);
+}
+.alert-card.critical {
+  border-left-color: #b91c1c;
+  background: rgba(185, 28, 28, 0.08);
+}
+.alert-card.acked {
+  opacity: 0.55;
+  border-left-color: #9ca3af;
+}
+.alert-thumb {
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #222;
+  flex-shrink: 0;
+}
+.alert-thumb.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #aaa;
+  font-size: 0.7rem;
+}
+.alert-body {
+  flex: 1;
+  min-width: 0;
+}
+.alert-head {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.alert-type {
+  font-weight: 600;
+}
+.alert-message {
+  margin: 0.3rem 0 0.2rem;
+}
+.alert-uid {
+  font-size: 0.8rem;
+  color: #666;
+}
+.alert-actions {
+  flex-shrink: 0;
+}
+.acked-label {
+  font-size: 0.8rem;
+  color: #1d7a3c;
+}
+.badge.sev-warning {
+  background: #d97706;
+}
+.badge.sev-critical {
+  background: #b91c1c;
+}
+
+/* --- Header / system control / auth --- */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.system-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.arm-toggle {
+  border: none;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: white;
+}
+.arm-toggle.armed {
+  background: #b91c1c;
+}
+.arm-toggle.disarmed {
+  background: #1d7a3c;
+}
+.arm-toggle:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sos-btn {
+  border: none;
+  padding: 0.45rem 1rem;
+  border-radius: 6px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  background: #dc2626;
+  color: white;
+}
+.sos-btn:hover {
+  background: #991b1b;
+}
+.sos-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sos-status {
+  font-size: 0.75rem;
+}
+.schedule-note {
+  font-size: 0.75rem;
+  color: #666;
+}
+.link-btn {
+  background: none;
+  border: none;
+  color: #2563eb;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0 0.25rem;
+}
+.schedule-form {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  flex-wrap: wrap;
+}
+.schedule-form input[type="time"] {
+  margin-left: 0.2rem;
+}
+.logout-btn {
+  background: none;
+  border: 1px solid #ccc;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.login-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 320px;
+  padding: 1.5rem;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+}
+.login-card h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.login-card input {
+  padding: 0.55rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+.login-card button {
+  padding: 0.55rem;
+  border: none;
+  border-radius: 6px;
+  background: #2563eb;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.login-card button:disabled {
+  opacity: 0.6;
+}

@@ -1,0 +1,20 @@
+#pragma once
+
+// -----------------------------------------------------------------------------
+// Per-device settings TEMPLATE.
+// Copy this file to `config.h` (same folder) and fill in your own values.
+// `config.h` is gitignored so your WiFi credentials are never committed.
+//   cp config.h.example config.h   (or copy it in your editor)
+// -----------------------------------------------------------------------------
+
+// Unique zone name — every camera in a zone needs a unique zone name here.
+#define ZONE_NAME "hall"
+
+#define WIFI_SSID "YOUR_WIFI_SSID"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+
+// Frame size / quality tuned for stability over WiFi on the AI-Thinker module.
+// QVGA (320x240) is gentle on a weak 5V supply; raise to FRAMESIZE_VGA once the
+// camera's power (solid 5V + a 470-1000uF cap across 5V/GND) is confirmed stable.
+#define CAMERA_FRAMESIZE FRAMESIZE_QVGA // 320x240
+#define CAMERA_JPEG_QUALITY 15          // higher number = more compression, less bandwidth/current

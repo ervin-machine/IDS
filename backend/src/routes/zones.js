@@ -3,9 +3,9 @@ import { listZones, listDevices } from "../db.js";
 
 export const zonesRouter = Router();
 
-zonesRouter.get("/", (req, res) => {
-  const zones = listZones();
-  const devices = listDevices();
+zonesRouter.get("/", async (req, res) => {
+  const zones = await listZones();
+  const devices = await listDevices();
   const now = Date.now();
   const withStatus = zones.map((zone) => ({
     ...zone,

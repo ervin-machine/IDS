@@ -21,10 +21,13 @@ unsigned long lastMotionPublish = 0;
 unsigned long lastRfidPublish = 0;
 int lastMotionState = LOW;
 
-unsigned long alarmOffAt = 0;
-
 static void connectWifi() {
   WiFi.mode(WIFI_STA);
+  // Phone hotspots drop "sleepy" clients, which shows up as endless reconnect
+  // dots and MQTT rc=-2. Keep the radio awake and let the core auto-reconnect.
+  WiFi.persistent(false);
+  WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.printf("[wifi] connecting to %s", WIFI_SSID);
   while (WiFi.status() != WL_CONNECTED) {
@@ -75,8 +78,22 @@ static void ensureMqtt() {
 
   Serial.print("[mqtt] connecting...");
   String clientId = String("sensor-") + ZONE_NAME;
-  if (mqtt.connect(clientId.c_str())) {
+
+  // Last-will: if this node drops off the network, the broker publishes this
+  // retained "offline" status for us, so the backend notices immediately.
+  char statusTopic[48];
+  snprintf(statusTopic, sizeof(statusTopic), "ids/%s/status", ZONE_NAME);
+  const char *willMsg = "{\"deviceType\":\"sensor\",\"status\":\"offline\"}";
+  const char *user = strlen(MQTT_USERNAME) ? MQTT_USERNAME : nullptr;
+  const char *pass = strlen(MQTT_PASSWORD) ? MQTT_PASSWORD : nullptr;
+
+  if (mqtt.connect(clientId.c_str(), user, pass, statusTopic, 1, true, willMsg)) {
     Serial.println(" connected");
+    // Announce we're online (retained, clears the will's offline state).
+    mqtt.publish(statusTopic, "{\"deviceType\":\"sensor\",\"status\":\"online\"}", true);
+    char cmdTopic[48];
+    snprintf(cmdTopic, sizeof(cmdTopic), "ids/%s/cmd", ZONE_NAME);
+    mqtt.subscribe(cmdTopic, 1); // backend -> this node commands (e.g. intruder alarm)
   } else {
     Serial.printf(" failed, rc=%d\n", mqtt.state());
   }
@@ -105,17 +122,58 @@ static void publishEvent(const char *eventType, JsonObject payload) {
   Serial.printf("[mqtt] published %s: %s\n", topic, out);
 }
 
-// Non-blocking: sounds the buzzer now, silences it automatically once
-// updateAlarm() (called every loop) sees durationMs has elapsed.
-static void triggerAlarm(unsigned long durationMs) {
-  digitalWrite(BUZZER_PIN, HIGH);
-  alarmOffAt = millis() + durationMs;
+// --- Non-blocking buzzer engine -------------------------------------------
+// Plays a sequence of durations (ms) alternating ON, OFF, ON, OFF... starting
+// with ON. updateAlarm() advances it from loop(), so nothing ever blocks.
+static const uint16_t *alarmPattern = nullptr;
+static uint8_t alarmPatternLen = 0;
+static uint8_t alarmStep = 0;
+static unsigned long alarmStepUntil = 0;
+
+static void startAlarmPattern(const uint16_t *pattern, uint8_t len) {
+  if (len == 0) return;
+  alarmPattern = pattern;
+  alarmPatternLen = len;
+  alarmStep = 0;
+  digitalWrite(BUZZER_PIN, HIGH); // step 0 is always ON
+  alarmStepUntil = millis() + pattern[0];
 }
 
+// A single short beep — the local "card read / motion / door" chirp.
+static void triggerAlarm(unsigned long durationMs) {
+  static uint16_t single;
+  single = (uint16_t)durationMs;
+  startAlarmPattern(&single, 1);
+}
+
+// Loud, obviously-different pattern for an unauthorised card. Triggered by the
+// backend over MQTT (ids/<zone>/cmd) once it finds the UID isn't enrolled.
+static const uint16_t INTRUDER_PATTERN[] = {400, 150, 400, 150, 400, 150, 400, 150, 900};
+
 static void updateAlarm() {
-  if (alarmOffAt != 0 && millis() >= alarmOffAt) {
+  if (!alarmPattern) return;
+  if (millis() < alarmStepUntil) return;
+  alarmStep++;
+  if (alarmStep >= alarmPatternLen) { // pattern finished
     digitalWrite(BUZZER_PIN, LOW);
-    alarmOffAt = 0;
+    alarmPattern = nullptr;
+    return;
+  }
+  digitalWrite(BUZZER_PIN, (alarmStep % 2 == 0) ? HIGH : LOW); // even step = ON
+  alarmStepUntil = millis() + alarmPattern[alarmStep];
+}
+
+// Handles commands the backend publishes to ids/<zone>/cmd.
+static void onMqttMessage(char *topic, byte *payload, unsigned int length) {
+  JsonDocument doc;
+  if (deserializeJson(doc, payload, length)) return; // ignore malformed
+  const char *cmd = doc["cmd"] | "";
+  if (strcmp(cmd, "alarm") == 0) {
+    const char *pattern = doc["pattern"] | "";
+    if (strcmp(pattern, "intruder") == 0) {
+      startAlarmPattern(INTRUDER_PATTERN, sizeof(INTRUDER_PATTERN) / sizeof(INTRUDER_PATTERN[0]));
+      Serial.println("[cmd] intruder alarm");
+    }
   }
 }
 
@@ -201,11 +259,15 @@ void setup() {
   pinMode(BUZZER_PIN, OUTPUT);
   digitalWrite(BUZZER_PIN, LOW);
 
-  SPI.begin();
+  SPI.begin(RFID_SCK_PIN, RFID_MISO_PIN, RFID_MOSI_PIN, RFID_SS_PIN);
+  rfid.PCD_Init();
+  rfid.PCD_DumpVersionToSerial(); // sanity check (some clones report a bogus
+                                  // version like 0x82 but still read cards fine)
   rfid.PCD_Init();
 
   connectWifi();
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setCallback(onMqttMessage);
 }
 
 void loop() {

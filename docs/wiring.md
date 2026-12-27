@@ -53,32 +53,23 @@ trusting readings (known HC-SR501 quirk — worth a line in the report).
 
 ## Camera node — ESP32-CAM (AI-Thinker)
 
-Pin mapping is fixed by the module (see `firmware/camera-node/src/main.cpp`
-for the exact GPIO map) — nothing to wire beyond power and a programmer,
-since the module has no onboard USB port.
-
-**Programmer: any USB-to-UART adapter works identically** — a dedicated
-FTDI/CP2102/CH340 breakout, or an Arduino Uno/Nano's onboard USB-serial
-chip used as a passthrough (bypass its own microcontroller by jumpering
-its `RESET` pin to `GND`, or pulling its DIP chip if socketed).
-
-| Programmer pin | ESP32-CAM pin | Notes |
-|-----------------|----------------|-------|
-| TX | U0R (RX) | crossed |
-| RX | U0T (TX) | crossed |
-| GND | GND | shared ground, required |
-| 5V | 5V | see power note below |
-| — | GPIO0 → GND | **only while flashing** (bootloader mode); remove/float for normal boot |
-
-**Power note:** most USB-serial adapters (including an Arduino's onboard
-regulator) can't supply the current the camera+WiFi need in bursts
-(~500mA). If you see resets or brownouts, power the ESP32-CAM from a
-separate 5V/1A+ supply and only share GND with the programmer.
+Pin mapping is fixed by the module (see `firmware/camera-node/camera-node.ino`
+for the exact GPIO map) — nothing to wire, since this board plugs into an
+**ESP32-CAM-MB** programmer base: the ESP32-CAM's pin header seats directly
+into the MB's socket, and the MB's onboard USB-serial chip handles TX/RX,
+power, and the GPIO0/reset bootloader sequencing automatically. No manual
+jumpering (no GPIO0→GND, no separate programmer, no crossed TX/RX wiring)
+and no separate 5V supply — the MB's USB connection supplies power too.
 
 **Flashing sequence:**
-1. Wire as above with GPIO0 → GND, and the programmer's own MCU held in
-   reset (Arduino: RESET→GND) if using that trick.
-2. `cd firmware/camera-node && pio run -t upload`
-3. Disconnect GPIO0 from GND (and the RESET→GND jumper, if used).
-4. Power-cycle the board, then `pio device monitor` to confirm it boots,
-   connects to WiFi, and starts the HTTP server.
+1. Seat the ESP32-CAM into the ESP32-CAM-MB and plug the MB into USB.
+2. `cd firmware/camera-node && pio run -t upload --upload-port COMx`
+   (substitute the COM port the MB enumerates as).
+3. If upload gets stuck at "Connecting...", some ESP32-CAM-MB revisions
+   need the onboard boot button held during the upload attempt (or a
+   power-cycle right as the upload starts) — check your board's silkscreen
+   for a button labeled `IO0`/`BOOT` if auto-reset doesn't kick in.
+4. Once flashed, `pio device monitor` to confirm it boots, connects to
+   WiFi, and starts the HTTP server — no rewiring needed between flashing
+   and normal operation, unlike the bare-module + external-programmer
+   setup.

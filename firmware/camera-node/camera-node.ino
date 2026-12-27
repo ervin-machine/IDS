@@ -1,5 +1,8 @@
 // Camera node firmware — ESP32-CAM (AI-Thinker module).
-// Serves a live MJPEG stream on /stream and a single JPEG on /capture.
+// Serves a single JPEG on /capture and a health check on / (port 80), and a
+// live MJPEG stream on /stream (port 81). The stream runs on its own server
+// (own task) so a long-lived stream never blocks /capture — the backend must
+// always be able to grab a snapshot while the dashboard is viewing the stream.
 // See docs/architecture.md and docs/event-schema.md for how this fits
 // into the rest of the system.
 
@@ -27,10 +30,15 @@
 #define HREF_GPIO_NUM 23
 #define PCLK_GPIO_NUM 22
 
-static httpd_handle_t streamServer = nullptr;
+static httpd_handle_t appServer = nullptr;    // port 80: health (/) + /capture
+static httpd_handle_t streamServer = nullptr; // port 81: MJPEG /stream
 
 static void connectWifi() {
   WiFi.mode(WIFI_STA);
+  // Keep the radio awake — phone hotspots drop sleepy clients (reconnect loops).
+  WiFi.persistent(false);
+  WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.printf("[wifi] connecting to %s", WIFI_SSID);
   while (WiFi.status() != WL_CONNECTED) {
@@ -135,22 +143,35 @@ static esp_err_t healthHandler(httpd_req_t *req) {
 }
 
 static void startHttpServer() {
-  httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-  config.server_port = 80;
-  config.max_uri_handlers = 4;
-
-  if (httpd_start(&streamServer, &config) != ESP_OK) {
-    Serial.println("[http] failed to start server");
-    return;
+  // App server on port 80: health + single-shot capture. Kept on its own
+  // server/task from the stream so the backend can always fetch a snapshot
+  // via /capture even while the dashboard holds the MJPEG /stream open.
+  httpd_config_t appConfig = HTTPD_DEFAULT_CONFIG();
+  appConfig.server_port = 80;
+  appConfig.ctrl_port = 32080;
+  appConfig.max_uri_handlers = 4;
+  if (httpd_start(&appServer, &appConfig) == ESP_OK) {
+    httpd_uri_t captureUri = {"/capture", HTTP_GET, captureHandler, nullptr};
+    httpd_uri_t healthUri = {"/", HTTP_GET, healthHandler, nullptr};
+    httpd_register_uri_handler(appServer, &captureUri);
+    httpd_register_uri_handler(appServer, &healthUri);
+  } else {
+    Serial.println("[http] failed to start app server (:80)");
   }
 
-  httpd_uri_t captureUri = {"/capture", HTTP_GET, captureHandler, nullptr};
-  httpd_uri_t streamUri = {"/stream", HTTP_GET, streamHandler, nullptr};
-  httpd_uri_t healthUri = {"/", HTTP_GET, healthHandler, nullptr};
-  httpd_register_uri_handler(streamServer, &captureUri);
-  httpd_register_uri_handler(streamServer, &streamUri);
-  httpd_register_uri_handler(streamServer, &healthUri);
-  Serial.println("[http] server started: /stream /capture");
+  // Stream server on port 81 with its own ctrl_port so the two servers don't
+  // clash. The blocking MJPEG loop lives here, isolated from /capture.
+  httpd_config_t streamConfig = HTTPD_DEFAULT_CONFIG();
+  streamConfig.server_port = 81;
+  streamConfig.ctrl_port = 32081;
+  if (httpd_start(&streamServer, &streamConfig) == ESP_OK) {
+    httpd_uri_t streamUri = {"/stream", HTTP_GET, streamHandler, nullptr};
+    httpd_register_uri_handler(streamServer, &streamUri);
+  } else {
+    Serial.println("[http] failed to start stream server (:81)");
+  }
+
+  Serial.println("[http] app server :80 (/ /capture), stream server :81 (/stream)");
 }
 
 void setup() {

@@ -8,27 +8,27 @@ import {
 
 export const employeesRouter = Router();
 
-employeesRouter.get("/", (req, res) => {
-  res.json(listEmployees());
+employeesRouter.get("/", async (req, res) => {
+  res.json(await listEmployees());
 });
 
-employeesRouter.post("/", (req, res) => {
+employeesRouter.post("/", async (req, res) => {
   const { uid, name } = req.body;
   if (!uid || !name) return res.status(400).json({ error: "uid and name are required" });
   try {
-    res.status(201).json(createEmployee({ uid: uid.toUpperCase(), name }));
+    res.status(201).json(await createEmployee({ uid: uid.toUpperCase(), name }));
   } catch (err) {
     res.status(409).json({ error: "uid already registered" });
   }
 });
 
-employeesRouter.put("/:id", (req, res) => {
+employeesRouter.put("/:id", async (req, res) => {
   const { uid, name } = req.body;
   if (!uid || !name) return res.status(400).json({ error: "uid and name are required" });
-  res.json(updateEmployee(Number(req.params.id), { uid: uid.toUpperCase(), name }));
+  res.json(await updateEmployee(Number(req.params.id), { uid: uid.toUpperCase(), name }));
 });
 
-employeesRouter.delete("/:id", (req, res) => {
-  deleteEmployee(Number(req.params.id));
+employeesRouter.delete("/:id", async (req, res) => {
+  await deleteEmployee(Number(req.params.id));
   res.status(204).end();
 });

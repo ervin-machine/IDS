@@ -3,6 +3,11 @@ node_modules/
 dist/
 .env
 
+# Firmware per-device secrets (WiFi/MQTT credentials).
+# Each node builds from its own config.h — copy config.h.example -> config.h.
+firmware/sensor-node/config.h
+firmware/camera-node/config.h
+
 # Backend runtime data
 backend/data/*.sqlite*
 backend/data/snapshots/*
@@ -17,3 +22,6 @@ backend/data/snapshots/*
 .vscode/
 .DS_Store
 Thumbs.db
+
+
+docs/

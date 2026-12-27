@@ -46,10 +46,45 @@ is just for routing/QoS, not a second source of truth).
 QoS 1 is used for `motion`, `door`, and `rfid` (at-least-once, duplicates
 are fine since the backend can debounce); QoS 0 for `heartbeat`.
 
+## Commands (backend → sensor node)
+
+The backend can publish commands *back* to a zone's sensor node on
+`ids/<zone>/cmd` (the sensor subscribes to its own zone's `cmd` topic). This is
+how an unauthorised RFID scan triggers a distinct local alarm: the backend
+resolves the UID, finds it isn't enrolled, and publishes
+
+```json
+{ "cmd": "alarm", "pattern": "intruder" }
+```
+
+The sensor plays a loud multi-beep pattern (vs. the short single chirp it makes
+locally on any card read). QoS 1. The backend ignores `cmd` topics on its own
+subscription so it never reacts to its own commands.
+
+When **armed** (see the dashboard arm/disarm control) the backend also sends
+this command on a `motion` or door-`open` event, and raises a `critical` alert.
+Unauthorised RFID cards always alert and alarm, armed or not.
+
+The dashboard's **SOS** button (`POST /api/system/sos`) sends the same command
+to every zone, armed or not. It only sounds the buzzers; no alert is raised. If
+the broker is disconnected the request fails with 503 instead of being queued.
+
+## Device status (last-will)
+
+Each sensor node registers an MQTT **last-will** on `ids/<zone>/status`:
+
+```json
+{ "deviceType": "sensor", "status": "offline" }   // retained; published by the broker if the node drops
+```
+
+and publishes `{"deviceType":"sensor","status":"online"}` (retained) itself on
+connect. The backend uses this for instant offline detection and raises a
+`device_offline` alert; a periodic heartbeat-timeout sweep is the backstop.
+
 ## Timestamps
 
 Devices don't have a reliable RTC on boot, so each ESP32 syncs time via
-NTP after connecting to WiFi (see `firmware/*/src/main.cpp`). If NTP sync
+NTP after connecting to WiFi (see `firmware/*/<node>.ino`). If NTP sync
 fails, the device falls back to sending `timestamp: null` and the backend
 stamps the event with its own receive time instead — this is logged so it
 shows up as a known limitation in the report (Phase 8).

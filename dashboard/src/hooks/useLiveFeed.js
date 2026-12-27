@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { getEvents, getSnapshots } from "../api/client.js";
+import { getEvents, getSnapshots, getAlerts, getSystem, getToken } from "../api/client.js";
 
 const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:4000/ws";
 
 export function useLiveFeed() {
   const [events, setEvents] = useState([]);
   const [snapshots, setSnapshots] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [system, setSystem] = useState({ armed: false, schedule: null });
   const [connected, setConnected] = useState(false);
   const socketRef = useRef(null);
 
   useEffect(() => {
     getEvents({ limit: 100 }).then(setEvents).catch(() => {});
     getSnapshots({ limit: 50 }).then(setSnapshots).catch(() => {});
+    getAlerts({ limit: 100 }).then(setAlerts).catch(() => {});
+    getSystem().then(setSystem).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -19,7 +23,9 @@ export function useLiveFeed() {
     let retryTimer;
 
     function connect() {
-      const socket = new WebSocket(WS_URL);
+      const token = getToken();
+      if (!token) return; // not logged in
+      const socket = new WebSocket(`${WS_URL}?token=${encodeURIComponent(token)}`);
       socketRef.current = socket;
 
       socket.onopen = () => !cancelled && setConnected(true);
@@ -35,6 +41,18 @@ export function useLiveFeed() {
           setEvents((prev) => [message.data, ...prev].slice(0, 200));
         } else if (message.type === "snapshot") {
           setSnapshots((prev) => [message.data, ...prev].slice(0, 100));
+        } else if (message.type === "alert") {
+          setAlerts((prev) =>
+            prev.some((a) => a.id === message.data.id)
+              ? prev.map((a) => (a.id === message.data.id ? message.data : a))
+              : [message.data, ...prev].slice(0, 200)
+          );
+        } else if (message.type === "alertAck") {
+          setAlerts((prev) =>
+            prev.map((a) => (a.id === message.data.id ? message.data : a))
+          );
+        } else if (message.type === "system") {
+          setSystem(message.data);
         }
       };
     }
@@ -47,5 +65,5 @@ export function useLiveFeed() {
     };
   }, []);
 
-  return { events, snapshots, connected };
+  return { events, snapshots, alerts, setAlerts, system, setSystem, connected };
 }
