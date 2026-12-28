@@ -201,7 +201,6 @@ pio device monitor             # serial at 115200
 - [`docs/wiring.md`](docs/wiring.md) — hardware pinout
 - [`docs/fsm.md`](docs/fsm.md) — finite state machines
 - [`docs/troubleshooting-mqtt.md`](docs/troubleshooting-mqtt.md) — connectivity fixes
-- `ids-project-todos.md` — phased build checklist
 
 ## About this project
 
